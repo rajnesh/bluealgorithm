@@ -1,0 +1,36 @@
+A Hand a Day
+============
+
+Overview
+--------
+A single-page Bridge trainer that serves a fresh daily deal and lets players bid and play it directly in the browser. It includes guided bidding, a play tab with trick tracking, daily/weekly results, and a small embedded model for recommendations.
+
+Key Features
+------------
+- Today’s Hand: renders the daily deal with North/South row layouts, dummy reveal, and a centered trick area for play.
+- Bidding: compact bid pad, convention explanations, dealer/vulnerability controls, and a resettable auction log.
+- Play: interactive card play with trick slots, lead highlighting, trick counts, and score summary.
+- Results & History: daily/weekly/history panels for viewing prior hands and outcomes.
+- Models: ships a TensorFlow.js model under models/bid_rl_model for on-device suggestions.
+
+Project Layout
+--------------
+- index.html — main SPA shell and tab structure.
+- css/bidding.css — layout, sizing, and Today/Play styling.
+- js/app.js — core logic for bidding, play flow, rendering, and state.
+- js/cards-svg.js — card SVG rendering utilities.
+- models/bid_rl_model — TensorFlow.js model assets.
+
+Running Locally
+---------------
+This is a static app. Any static file server works. Examples:
+- VS Code Live Server: open index.html and use “Open with Live Server”.
+- Node http-server: `npx http-server .` then open the shown URL.
+- Python: `python -m http.server 8000` then browse http://localhost:8000.
+
+Development Notes
+-----------------
+- Daily mode is triggered by `?mode=daily` in the URL and sets up the Today layout.
+- The Play tab is driven by the logic in js/app.js; styling lives in css/bidding.css.
+- Card art is rendered via js/cards-svg.js (no external image fetches besides the card back).
+- TensorFlow.js is bundled locally (js/tf.min.js) to avoid external CDN dependencies.
