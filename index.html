@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PT Bridge Engine</title>
+
+    <!-- Custom Bidding System Styles -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/bidding.css">
+    <script>
+        (function () {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('mode') === 'daily') {
+                    window.DAILY_MODE = true;
+                }
+            } catch (_) { /* ignore */ }
+        })();
+    </script>
+    <script src="js/auth.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <div class="main-container">
+            <div class="app-header" role="banner" aria-label="PT Bridge Tournament">
+                <div class="header-row">
+                    <div class="header-text">
+                        <div class="app-title">
+                            <span class="suit-icon spade">♠</span>
+                            <span class="suit-icon heart">♥</span>
+                            A Hand a Day
+                            <span class="suit-icon club">♣</span>
+                            <span class="suit-icon diamond">♦</span>
+                        </div>
+                        <!-- <div class="app-subtitle">PT Bridge Tournament</div>-->
+                    </div>
+                    <div class="session-bar" id="sessionBar">
+                        <span id="sessionUser" class="session-user"></span>
+                        <button class="main-btn compact secondary" id="sessionLogout">Log out</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="player-tab-bar" role="navigation" aria-label="Player tabs">
+                <div class="player-tab-group">
+                    <button class="player-tab active" data-target="todayPanel">Today's Hand</button>
+                    <button class="player-tab" data-target="playerWeekPanel">This Week</button>
+                    <button class="player-tab" data-target="playerResultsPanel">Results</button>
+                    <button class="player-tab" data-target="playerHistoryPanel">History</button>
+                </div>
+                <div class="player-tab-group right-tabs">
+                    <button class="player-tab" data-target="activePanel">My Conventions</button>
+                    <button class="player-tab" data-target="settingsPanel">General Settings</button>
+                </div>
+            </div>
+
+            <div class="player-panels">
+                <section class="player-panel active" id="todayPanel">
+                    <div class="content-section today-layout" id="todayLayout">
+                        <div class="today-left">
+                            <div class="today-pills">
+                                <span class="today-pill" id="todayDealerPill">Dealer: —</span>
+                                <span class="today-pill" id="todayVulPill">Vul: —</span>
+                                <div class="today-start" id="todayStartMount"></div>
+                            </div>
+                            <div class="today-table" id="todayTable">
+                                <div class="today-seat north">
+                                    <div class="seat-label" id="todayNorthLabel">North</div>
+                                    <div class="today-cards" id="todayNorthCards"></div>
+                                </div>
+                                <div class="today-seat east">
+                                    <div class="seat-label" id="todayEastLabel">East</div>
+                                    <div class="today-cards card-back" id="todayEastCards"></div>
+                                </div>
+                                <div class="today-seat west">
+                                    <div class="seat-label" id="todayWestLabel">West</div>
+                                    <div class="today-cards card-back" id="todayWestCards"></div>
+                                </div>
+                                <div class="today-center" id="todayCenter">
+                                    <div class="trick-area today-trick" id="todayTrickArea"></div>
+                                </div>
+                            </div>
+                            <div class="today-south">
+                                <div class="seat-label" id="todaySouthLabel">South</div>
+                                <div class="today-cards" id="todaySouthCards"></div>
+                            </div>
+                        </div>
+                        <div class="today-right">
+                            <div class="today-bidding" id="todayBiddingHost"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="player-panel" id="playerWeekPanel">
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-icon">📅</div>
+                            <div class="section-title">This Week</div>
+                        </div>
+                        <div id="playerWeekStatus" class="message"></div>
+                        <div id="playerWeekTable" class="week-grid"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="playerWeekHeading">Hand for selected date</div>
+                            <div id="playerWeekPreview" class="hand-preview"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="player-panel" id="playerResultsPanel">
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-icon">📊</div>
+                            <div class="section-title">Results</div>
+                        </div>
+                        <div class="week-controls">
+                            <div class="form-group inline">
+                                <label for="playerResultsWeek">Week starting</label>
+                                <input type="date" id="playerResultsWeek">
+                            </div>
+                        </div>
+                        <div id="playerResultsStatus" class="message"></div>
+                        <div id="playerResultsGrid"></div>
+                    </div>
+                </section>
+
+                <section class="player-panel" id="playerHistoryPanel">
+                    <div class="content-section">
+                        <div class="section-header">
+                            <div class="section-icon">📜</div>
+                            <div class="section-title">History</div>
+                        </div>
+                        <div class="week-controls">
+                            <div class="form-group inline">
+                                <label for="playerHistoryWeek">Week starting</label>
+                                <input type="date" id="playerHistoryWeek">
+                            </div>
+                        </div>
+                        <div id="playerHistoryTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="playerHistoryHeading">Hand for selected date</div>
+                            <div id="playerHistoryPreview" class="hand-preview"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="player-panel" id="activePanel">
+                    <div class="content-section">
+                        <div class="general-settings-header">Select which conventions to use during bidding:</div>
+                        <div id="conventionCheckboxes"></div>
+                    </div>
+                </section>
+
+                <section class="player-panel" id="settingsPanel">
+                    <div class="content-section">
+                        <div id="generalSettings" class="general-settings" aria-live="polite"></div>
+                    </div>
+                </section>
+            </div>
+            <!-- Visible runtime error catcher: display first JS error in the loading indicator
+                 so users can see why initialization failed without opening DevTools. -->
+            <script>
+                (function () {
+                    function showError(msg) {
+                        try {
+                            var li = document.getElementById('loadingIndicator');
+                            if (li) { li.textContent = '❌ JS Error: ' + msg; li.className = 'alert alert-danger'; li.style.display = 'block'; }
+                        } catch (e) { /* ignore */ }
+                    }
+                    window.addEventListener('error', function (ev) {
+                        try { var s = ev && ev.error && ev.error.message ? ev.error.message : (ev.message || String(ev)); showError(s); } catch (_) { }
+                    });
+                    window.addEventListener('unhandledrejection', function (ev) {
+                        try { var s = ev && ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason); showError('UnhandledRejection: ' + s); } catch (_) { }
+                    });
+                    window.onerror = function (msg, src, ln, col, err) { try { showError(msg + ' (' + src + ':' + ln + ':' + col + ')'); } catch (_) { } };
+                })();
+            </script>
+
+            <!-- Tab Navigation -->
+            <div class="tab-container">
+                <div class="tab-nav">
+                    <button class="tab-button active" onclick="switchTab('generation')" id="generationTab">Hand
+                        Generation</button>
+                    <button class="tab-button" onclick="switchTab('auction')" id="auctionTab">Auction</button>
+                    <button class="tab-button" onclick="switchTab('play')" id="playTab" disabled>Play</button>
+                    <button class="tab-button" onclick="switchTab('results')" id="resultsTab">Results</button>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="tab-content">
+                    <!-- Hand Generation Tab -->
+                    <div class="tab-panel active" id="generationPanel">
+                        <div class="generation-controls">
+                            <h3>Hand Generation</h3>
+
+                            <div class="control-group">
+                                <div class="generation-toolbar">
+                                    <div class="radio-group">
+                                        <label class="radio-option">
+                                            <input type="radio" name="generationMode" value="random" checked
+                                                onclick="setGenerationMode('random')">
+                                            <span class="radio-label">Random</span>
+                                        </label>
+                                        <label class="radio-option">
+                                            <input type="radio" name="generationMode" value="manual"
+                                                onclick="setGenerationMode('manual')">
+                                            <span class="radio-label">Manual</span>
+                                        </label>
+                                        <label class="radio-option">
+                                            <input type="radio" name="generationMode" value="constraints"
+                                                onclick="setGenerationMode('constraints')">
+                                            <span class="radio-label">Constraints</span>
+                                        </label>
+                                    </div>
+                                    <div class="toolbar-actions">
+                                        <button class="main-btn success compact" onclick="generateRandomHands()"
+                                            id="generateBtn">
+                                            Generate Random Hands
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Manual Entry Mode -->
+                            <div id="manualMode" class="generation-mode mode-centered" style="display:none;">
+                                <h4>Enter Your Hand (South):</h4>
+                                <div class="suit-inputs-grid">
+                                    <div class="suit-input-section">
+                                        <label class="suit-label">♠ Spades:</label>
+                                        <input type="text" id="spadesInput" placeholder="AKQ2" class="suit-input"
+                                            oninput="validateSuitInput()">
+                                    </div>
+
+                                    <div class="suit-input-section">
+                                        <label class="suit-label">♥ Hearts:</label>
+                                        <input type="text" id="heartsInput" placeholder="J432" class="suit-input"
+                                            oninput="validateSuitInput()">
+                                    </div>
+
+                                    <div class="suit-input-section">
+                                        <label class="suit-label">♦ Diamonds:</label>
+                                        <input type="text" id="diamondsInput" placeholder="32" class="suit-input"
+                                            oninput="validateSuitInput()">
+                                    </div>
+
+                                    <div class="suit-input-section">
+                                        <label class="suit-label">♣ Clubs:</label>
+                                        <input type="text" id="clubsInput" placeholder="32" class="suit-input"
+                                            oninput="validateSuitInput()">
+                                    </div>
+                                </div>
+
+                                <div id="handValidationError" class="hand-error"></div>
+                                <div id="cardCount" class="card-count">Cards: 0/13</div>
+
+                                <div class="manual-help">
+                                    <small class="input-help">
+                                        <strong>Cards:</strong> A K Q J T 9 8 7 6 5 4 3 2 (use T for 10)<br>
+                                        <strong>Example:</strong> AKQ2 J432 32 32
+                                    </small>
+                                </div>
+
+                                <button class="main-btn success compact center-action"
+                                    onclick="generateFromManualHands()" id="generateManualBtn">
+                                    Generate Other Hands Randomly
+                                </button>
+                            </div>
+
+                            <!-- Constraint Mode -->
+                            <div id="constraintMode" class="generation-mode mode-centered" style="display:none;">
+                                <div class="constraints-grid">
+                                    <div class="constraint-section north">
+                                        <h5>North</h5>
+                                        <div class="constraint-row">
+                                            <label>HCP:</label>
+                                            <input type="number" id="northHcpMin" min="0" max="40" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="northHcpMax" min="0" max="40" value="40"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♠ Length:</label>
+                                            <input type="number" id="northSpadesMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="northSpadesMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♥ Length:</label>
+                                            <input type="number" id="northHeartsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="northHeartsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♦ Length:</label>
+                                            <input type="number" id="northDiamondsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="northDiamondsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♣ Length:</label>
+                                            <input type="number" id="northClubsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="northClubsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                    </div>
+
+                                    <div class="constraint-section south">
+                                        <h5>South</h5>
+                                        <div class="constraint-row">
+                                            <label>HCP:</label>
+                                            <input type="number" id="southHcpMin" min="0" max="40" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="southHcpMax" min="0" max="40" value="40"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♠ Length:</label>
+                                            <input type="number" id="southSpadesMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="southSpadesMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♥ Length:</label>
+                                            <input type="number" id="southHeartsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="southHeartsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♦ Length:</label>
+                                            <input type="number" id="southDiamondsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="southDiamondsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♣ Length:</label>
+                                            <input type="number" id="southClubsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="southClubsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                    </div>
+
+                                    <div class="constraint-section east">
+                                        <h5>East</h5>
+                                        <div class="constraint-row">
+                                            <label>HCP:</label>
+                                            <input type="number" id="eastHcpMin" min="0" max="40" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="eastHcpMax" min="0" max="40" value="40"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♠ Length:</label>
+                                            <input type="number" id="eastSpadesMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="eastSpadesMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♥ Length:</label>
+                                            <input type="number" id="eastHeartsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="eastHeartsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♦ Length:</label>
+                                            <input type="number" id="eastDiamondsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="eastDiamondsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♣ Length:</label>
+                                            <input type="number" id="eastClubsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="eastClubsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                    </div>
+
+                                    <div class="constraint-section west">
+                                        <h5>West</h5>
+                                        <div class="constraint-row">
+                                            <label>HCP:</label>
+                                            <input type="number" id="westHcpMin" min="0" max="40" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="westHcpMax" min="0" max="40" value="40"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♠ Length:</label>
+                                            <input type="number" id="westSpadesMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="westSpadesMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♥ Length:</label>
+                                            <input type="number" id="westHeartsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="westHeartsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♦ Length:</label>
+                                            <input type="number" id="westDiamondsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="westDiamondsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                        <div class="constraint-row">
+                                            <label>♣ Length:</label>
+                                            <input type="number" id="westClubsMin" min="0" max="13" value="0"
+                                                class="constraint-input">
+                                            <span>to</span>
+                                            <input type="number" id="westClubsMax" min="0" max="13" value="13"
+                                                class="constraint-input">
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="main-btn success compact center-action"
+                                    onclick="generateConstrainedHands()">
+                                    Generate Hands with Constraints
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auction Tab -->
+                    <div class="tab-panel" id="auctionPanel">
+                        <!-- Top toolbar: dealer, vulnerability, and actions -->
+                        <div class="auction-topbar">
+                            <div class="topbar-left">
+                                <div class="topbar-group dealer-selection">
+                                    <label for="dealer">Dealer</label>
+                                    <select id="dealer">
+                                        <option value="N">North</option>
+                                        <option value="E">East</option>
+                                        <option value="S" selected>South</option>
+                                        <option value="W">West</option>
+                                    </select>
+                                </div>
+                                <div class="topbar-group vulnerability-selection">
+                                    <label for="vulnerability">Vulnerability</label>
+                                    <select id="vulnerability">
+                                        <option value="none">None</option>
+                                        <option value="ns">N-S</option>
+                                        <option value="ew">E-W</option>
+                                        <option value="both">Both</option>
+                                    </select>
+                                </div>
+                                <div class="topbar-actions">
+                                    <button class="main-btn compact secondary" onclick="toggleOtherHands()"
+                                        id="toggleHandsBtn">
+                                        Show Other Hands
+                                    </button>
+                                    <button class="main-btn compact danger" onclick="getRecommendedBid()" id="hintBtn">
+                                        Hint
+                                    </button>
+                                    <button class="main-btn compact success" onclick="startAuction()"
+                                        id="startAuctionBtn" style="display:none;">
+                                        Start Auction
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Two-column layout: left = hands, right = auction -->
+                        <div class="auction-two-column">
+                            <div class="left-pane">
+                                <div id="gameLayout" class="current-hands-display" style="display:none;">
+                                    <div class="hands-grid">
+                                        <!-- Center overlay badges for dealer and vulnerability -->
+                                        <div id="tableOverlay" class="overlay-badges" aria-live="polite">
+                                            <div id="dealerBadge" class="badge badge-dealer">Dealer: South</div>
+                                            <div id="vulnBadge" class="badge badge-vul vuln-none">Vul: None</div>
+                                        </div>
+                                        <div class="hand-display" id="northHand" style="display: none;">
+                                            <div class="hand-title">North</div>
+                                            <div id="northHandContent"></div>
+                                        </div>
+                                        <div class="hand-display" id="eastHand" style="display: none;">
+                                            <div class="hand-title">East</div>
+                                            <div id="eastHandContent"></div>
+                                        </div>
+                                        <div class="hand-display" id="westHand" style="display: none;">
+                                            <div class="hand-title">West</div>
+                                            <div id="westHandContent"></div>
+                                        </div>
+                                        <div class="hand-display" id="southHand">
+                                            <div class="hand-title">South (You)</div>
+                                            <div id="southHandContent"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="right-pane">
+                                <div class="auction-section">
+                                    <div id="auctionContent" style="display:none;">
+                                        <p>Bidding Auction</p>
+
+                                        <!-- Auction Status -->
+                                        <div id="auctionStatus" class="alert alert-info">
+                                            Click "Start Auction" to begin bidding.
+                                        </div>
+
+
+
+                                        <!-- Reset Button -->
+                                        <div class="button-group" style="margin-bottom: 10px;">
+                                            <button class="main-btn secondary compact" onclick="resetAuction()"
+                                                id="resetAuctionBtn" style="display:none;">
+                                                🔄 Reset Auction
+                                            </button>
+                                            <!-- <button class="main-btn compact" id="auctionDownloadBtn" type="button">Download Auction</button>-->
+                                        </div>
+
+                                        <!-- Auction History -->
+                                        <div id="auctionHistory" class="auction-display">
+                                            <div class="auction-grid">
+                                                <div class="auction-position">West</div>
+                                                <div class="auction-position">North</div>
+                                                <div class="auction-position">East</div>
+                                                <div class="auction-position">South</div>
+                                            </div>
+                                            <div id="auctionBids"></div>
+                                        </div>
+
+                                        <!-- Bidding Interface placeholder (logic-controlled, UI uses compact pad below) -->
+                                        <div id="biddingInterface" style="display:none;"></div>
+                                    </div>
+                                </div>
+                                <!-- Below-Auction two-column area: left=compact bid pad, right=explanations (moved inside right pane for alignment) -->
+                                <div class="below-auction-grid">
+                                    <div class="bidpad-compact">
+                                        <!-- Special (PASS / X / XX) -->
+                                        <div class="bid-grid compact"
+                                            style="grid-template-columns: repeat(3, 1fr); margin-bottom: 8px;">
+                                            <button class="bid-button" onclick="makeBid('PASS')"
+                                                id="passBtn">Pass</button>
+                                            <button class="bid-button" onclick="makeBid('X')"
+                                                id="doubleBtn">Double</button>
+                                            <button class="bid-button" onclick="makeBid('XX')"
+                                                id="redoubleBtn">Redouble</button>
+                                        </div>
+                                        <!-- Main Bid Grid -->
+                                        <div class="bid-grid compact">
+                                            <!-- Level 1 -->
+                                            <button class="bid-button" onclick="makeBid('1C')">1♣</button>
+                                            <button class="bid-button" onclick="makeBid('1D')">1♦</button>
+                                            <button class="bid-button" onclick="makeBid('1H')">1♥</button>
+                                            <button class="bid-button" onclick="makeBid('1S')">1♠</button>
+                                            <button class="bid-button" onclick="makeBid('1NT')">1NT</button>
+                                            <!-- Level 2 -->
+                                            <button class="bid-button" onclick="makeBid('2C')">2♣</button>
+                                            <button class="bid-button" onclick="makeBid('2D')">2♦</button>
+                                            <button class="bid-button" onclick="makeBid('2H')">2♥</button>
+                                            <button class="bid-button" onclick="makeBid('2S')">2♠</button>
+                                            <button class="bid-button" onclick="makeBid('2NT')">2NT</button>
+                                            <!-- Level 3 -->
+                                            <button class="bid-button" onclick="makeBid('3C')">3♣</button>
+                                            <button class="bid-button" onclick="makeBid('3D')">3♦</button>
+                                            <button class="bid-button" onclick="makeBid('3H')">3♥</button>
+                                            <button class="bid-button" onclick="makeBid('3S')">3♠</button>
+                                            <button class="bid-button" onclick="makeBid('3NT')">3NT</button>
+                                            <!-- Level 4 -->
+                                            <button class="bid-button" onclick="makeBid('4C')">4♣</button>
+                                            <button class="bid-button" onclick="makeBid('4D')">4♦</button>
+                                            <button class="bid-button" onclick="makeBid('4H')">4♥</button>
+                                            <button class="bid-button" onclick="makeBid('4S')">4♠</button>
+                                            <button class="bid-button" onclick="makeBid('4NT')">4NT</button>
+                                            <!-- Level 5 -->
+                                            <button class="bid-button" onclick="makeBid('5C')">5♣</button>
+                                            <button class="bid-button" onclick="makeBid('5D')">5♦</button>
+                                            <button class="bid-button" onclick="makeBid('5H')">5♥</button>
+                                            <button class="bid-button" onclick="makeBid('5S')">5♠</button>
+                                            <button class="bid-button" onclick="makeBid('5NT')">5NT</button>
+                                            <!-- Level 6 -->
+                                            <button class="bid-button" onclick="makeBid('6C')">6♣</button>
+                                            <button class="bid-button" onclick="makeBid('6D')">6♦</button>
+                                            <button class="bid-button" onclick="makeBid('6H')">6♥</button>
+                                            <button class="bid-button" onclick="makeBid('6S')">6♠</button>
+                                            <button class="bid-button" onclick="makeBid('6NT')">6NT</button>
+                                            <!-- Level 7 -->
+                                            <button class="bid-button" onclick="makeBid('7C')">7♣</button>
+                                            <button class="bid-button" onclick="makeBid('7D')">7♦</button>
+                                            <button class="bid-button" onclick="makeBid('7H')">7♥</button>
+                                            <button class="bid-button" onclick="makeBid('7S')">7♠</button>
+                                            <button class="bid-button" onclick="makeBid('7NT')">7NT</button>
+                                        </div>
+                                    </div>
+                                    <div class="bid-explanations-panel">
+                                        <h4>Bid Explanations</h4>
+                                        <div id="explanationsList"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Play Tab -->
+                        <div class="tab-panel" id="playPanel">
+                            <div class="play-tab">
+                                <div class="play-topbar">
+                                    <div id="playStatus" class="play-status alert alert-light" style="display:none;">
+                                    </div>
+                                </div>
+                                <div class="play-main">
+                                    <div class="play-board" role="region" aria-label="Play table">
+                                        <div class="play-seat play-seat-north" id="playNorthArea">
+                                            <div class="hand-title">North (Dummy)</div>
+                                            <div id="playNorthHand" class="card-button-row"></div>
+                                        </div>
+                                        <div class="play-seat play-seat-west" id="playWestArea">
+                                            <div class="hand-title">West</div>
+                                            <div id="playWestHand" class="card-button-row"></div>
+                                        </div>
+                                        <div class="play-center" id="playTableArea">
+                                            <div class="trick-area" id="trickArea">
+                                                <div class="trick-slot trick-slot-north" data-seat="N"></div>
+                                                <div class="trick-slot trick-slot-east" data-seat="E"></div>
+                                                <div class="trick-slot trick-slot-south" data-seat="S"></div>
+                                                <div class="trick-slot trick-slot-west" data-seat="W"></div>
+                                                <div class="trick-hint">Click a card to play</div>
+                                            </div>
+                                            <div class="play-metrics">
+                                                <div id="playResultSummary" class="play-result" style="display:none;">
+                                                </div>
+                                                <ul id="playScoreBreakdown" class="score-breakdown"
+                                                    style="display:none;"></ul>
+                                            </div>
+                                        </div>
+                                        <div class="play-seat play-seat-east" id="playEastArea">
+                                            <div class="hand-title">East</div>
+                                            <div id="playEastHand" class="card-button-row"></div>
+                                        </div>
+                                        <div class="play-seat play-seat-south" id="playSouthArea">
+                                            <div class="hand-title">South (You)</div>
+                                            <div id="playSouthHand" class="card-button-row"></div>
+                                        </div>
+                                    </div>
+                                    <div class="play-controls">
+                                        <div class="play-controls-row">
+                                            <!-- Undo/Clear/Claim removed from UI per UX decision -->
+                                            <button id="playReplayBtn" class="main-btn compact" type="button">Replay
+                                                Hand</button>
+                                            <button id="playNewDealBtn" class="main-btn danger compact"
+                                                type="button">New Deal</button>
+                                            <button id="playDownloadLogBtn" class="main-btn compact"
+                                                type="button">Download Log</button>
+                                        </div>
+                                        <div id="playContractInfo" class="play-contract" aria-live="polite"
+                                            style="margin-top:6px;">Contract: —</div>
+                                        <div class="play-controls-meta">
+                                            <div class="trick-counts">
+                                                <span class="trick-count">N/S Tricks: <span
+                                                        id="trickCountNS">0</span></span>
+                                                <span class="trick-count">E/W Tricks: <span
+                                                        id="trickCountEW">0</span></span>
+                                                <span class="trick-count">Score for N/S: <span
+                                                        id="playInlineScore">0</span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Tab -->
+                    <div class="tab-panel" id="resultsPanel">
+                        <div class="content-section">
+                            <h3>Weekly Results</h3>
+                            <p class="muted">Scores reset each Sunday; updates daily.</p>
+                            <div id="resultsStatus" class="message"></div>
+                            <div class="results-grid" id="resultsGrid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scripts -->
+        <!-- Inline conventions config to avoid CORS and external fetches -->
+        <script>
+            window.DEFAULT_CONVENTIONS_CONFIG = {
+                "opening_bids": {
+                    "strong_2_clubs": {
+                        "enabled": true,
+                        "min_hcp": 22,
+                        "description": "2C opening shows 22+ HCP, artificial and game forcing"
+                    },
+                    "weak_2_bids": {
+                        "enabled": true,
+                        "suits": ["D", "H", "S"],
+                        "min_hcp": 6,
+                        "max_hcp": 10,
+                        "min_length": 6,
+                        "description": "Weak 2 bids in diamonds, hearts, and spades"
+                    }
+                },
+                "slam_bidding": {
+                    "gerber": {
+                        "enabled": true,
+                        "continuations": true,
+                        "# info": "responses_map maps index->[bid] for 0,1,2,3 aces. index 0 is also used for 4 aces",
+                        "responses_map": ["4D", "4H", "4S", "4NT"]
+                    },
+                    "blackwood_regular": {
+                        "enabled": false,
+                        "variant": "regular",
+                        "description": "Regular Blackwood asking for aces only"
+                    },
+                    "blackwood_rkcb": {
+                        "enabled": true,
+                        "variant": "rkcb",
+                        "responses": "1430",
+                        "description": "Roman Key Card Blackwood with 1430 responses"
+                    },
+                    "control_showing_cue_bids": {
+                        "enabled": true,
+                        "description": "Cue bids showing first or second round control in slam-going auctions"
+                    }
+                },
+                "notrump_defenses": {
+                    "dont": {
+                        "enabled": true,
+                        "style": "standard"
+                    },
+                    "meckwell": {
+                        "enabled": false,
+                        "style": "standard"
+                    }
+                },
+                "notrump_responses": {
+                    "stayman": {
+                        "enabled": true,
+                        "description": "2C asking for a 4-card major after partner's 1NT (or 2C over 2NT optional)"
+                    },
+                    "jacoby_transfers": {
+                        "enabled": true,
+                        "description": "2D/2H over 1NT (3D/3H over 2NT) transfers to H/S respectively"
+                    },
+                    "texas_transfers": {
+                        "enabled": true,
+                        "description": "4D/4H over 1NT/2NT transferring to 4H/4S to play"
+                    },
+                    "minor_suit_transfers": {
+                        "enabled": false,
+                        "description": "2S transfers to clubs; 2NT transfers to diamonds over 1NT"
+                    }
+                },
+                "responses": {
+                    "jacoby_2nt": {
+                        "enabled": true,
+                        "description": "When responder has 4+ card support for partner's 1H/1S and 13+ HCP, 2NT is Jacoby (game forcing)."
+                    },
+                    "splinter_bids": {
+                        "enabled": true,
+                        "description": "Jump bids in new suits showing game-forcing values with 4+ support for partner's major and singleton/void in bid suit.",
+                        "min_hcp": 13,
+                        "min_support": 4,
+                        "max_shortness": 1
+                    },
+                    "bergen_raises": {
+                        "enabled": false,
+                        "style": "standard",
+                        "description": "3♣ = 7–10 with 4+ trumps; 3♦ = 11–12 with 4+ trumps; 3M = preemptive 0–6"
+                    },
+                    "drury": {
+                        "enabled": true,
+                        "min_hcp": 8,
+                        "max_hcp": 12,
+                        "min_support": 3,
+                        "description": "Drury convention for passed hand major suit raises"
+                    }
+                },
+                "competitive": {
+                    "unusual_nt": {
+                        "enabled": true,
+                        "direct": true,
+                        "passed_hand": false,
+                        "over_minors": false
+                    },
+                    "michaels": {
+                        "enabled": true,
+                        "strength": "wide_range",
+                        "direct_only": true
+                    },
+                    "lebensohl": {
+                        "enabled": true,
+                        "after_interference": true,
+                        "fast_denies": true
+                    },
+                    "responsive_doubles": {
+                        "enabled": true,
+                        "thru_level": 3,
+                        "min_strength": 8
+                    },
+                    "negative_doubles": {
+                        "enabled": true,
+                        "thru_level": 3
+                    },
+                    "takeout_doubles": {
+                        "enabled": true,
+                        "min_hcp": 12,
+                        "description": "Double for takeout, asking partner to bid"
+                    },
+                    "support_doubles": {
+                        "enabled": true,
+                        "thru": "2S",
+                        "description": "Double showing 3-card support for partner's suit"
+                    },
+                    "reopening_doubles": {
+                        "enabled": true,
+                        "min_hcp": 8,
+                        "description": "Doubles in reopening position"
+                    },
+                    "cue_bid_raises": {
+                        "enabled": true,
+                        "min_hcp": 10,
+                        "description": "Cue bids showing strong raises after interference"
+                    }
+                },
+
+                "general": {
+                    "vulnerability_adjustments": true,
+                    "passed_hand_variations": true,
+                    "balance_of_power": true,
+                    "relaxed_takeout_doubles": true,
+                    "systems_on_over_1nt_interference": {
+                        "transfers": false,
+                        "stolen_bid_double": false
+                    },
+                    "balanced_shapes": {
+                        "include_5422": false
+                    }
+                }
+            };
+        </script>
+        <script>
+            (function () {
+                if (!window.BridgeAuth) return;
+                const session = BridgeAuth.startSessionWatcher({ roles: ['player', 'admin'] });
+                if (!session) return;
+                if (session.role === 'admin') {
+                    BridgeAuth.redirectByRole(session);
+                    return;
+                }
+                const userEl = document.getElementById('sessionUser');
+                if (userEl) {
+                    const name = session.nickname || session.username;
+                    userEl.textContent = `${name} · ${session.role}`;
+                }
+                const logoutBtn = document.getElementById('sessionLogout');
+                if (logoutBtn) {
+                    logoutBtn.addEventListener('click', () => BridgeAuth.logoutAndRedirect('logout'));
+                }
+            })();
+        </script>
+        <script src="js/bridge-types.js"></script>
+        <script src="js/convention-manager.js"></script>
+        <script src="js/combined-bidding-system.js"></script>
+        <script src="js/cards-svg.js"></script>
+        <script src="js/tf.min.js"></script>
+        <script>
+            (async function setTfjsBackend() {
+                try {
+                    // Force non-wasm for stability: try webgl, else cpu.
+                    const preferred = ['webgl', 'cpu'];
+                    for (const backend of preferred) {
+                        const hasFactory = typeof tf?.engine === 'function' && !!tf.engine()?.registryFactory?.[backend];
+                        if (!hasFactory) continue;
+                        await tf.setBackend(backend);
+                        await tf.ready();
+                        //console.log(`TFJS backend set to ${backend} (index bootstrap).`);
+                        return;
+                    }
+
+                    console.warn('No preferred backend (webgl/cpu) available; using default:', tf.getBackend ? tf.getBackend() : 'unknown');
+                } catch (e) {
+                    console.warn('Failed to set TFJS backend (index bootstrap):', e);
+                }
+            })();
+        </script>
+        <script type="module" src="js/app.js?v=32"></script>
+        <script src="js/daily-player.js"></script>
+</body>
+
+</html>

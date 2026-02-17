@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | PT Bridge Engine</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/bidding.css">
+</head>
+
+<body>
+    <div class="app-container admin-wrapper">
+        <div class="main-container">
+            <div class="app-header" role="banner" aria-label="PT Bridge Engine Admin">
+                <div class="header-row admin-header">
+                    <div class="header-text">
+                        <div class="app-title">
+                            <span class="suit-icon spade">♠</span>
+                            <span class="suit-icon heart">♥</span>
+                            A Hand a Day
+                            <span class="suit-icon club">♣</span>
+                            <span class="suit-icon diamond">♦</span>
+                        </div>
+                        <div class="app-subtitle" id="adminWelcome">User management</div>
+                    </div>
+                    <div class="session-bar">
+                        <button id="logoutBtn" class="main-btn compact secondary">Log out</button>
+                    </div>
+                </div>
+            </div>
+            <div class="content-section">
+                <div class="admin-tab-bar" role="tablist" aria-label="Admin sections">
+                    <button class="admin-tab active" data-tab="hands" role="tab" aria-selected="true">Daily
+                        Hands</button>
+                    <button class="admin-tab" data-tab="schedule" role="tab" aria-selected="false">This Week</button>
+                    <button class="admin-tab" data-tab="nextweek" role="tab" aria-selected="false">Next Week</button>
+                    <button class="admin-tab" data-tab="weekafter" role="tab" aria-selected="false">The Week
+                        After</button>
+                    <button class="admin-tab" data-tab="future" role="tab" aria-selected="false">Future</button>
+                    <button class="admin-tab" data-tab="history" role="tab" aria-selected="false">History</button>
+                    <button class="admin-tab push-right" data-tab="users" role="tab"
+                        aria-selected="false">Users</button>
+                    <button class="admin-tab" data-tab="results" role="tab" aria-selected="false">Results</button>
+                </div>
+
+                <div class="admin-panels">
+                    <section class="admin-panel" data-panel="users" role="tabpanel">
+                        <h3>User Management</h3>
+                        <p class="muted">Add or remove users for bidding and play.</p>
+                        <div id="adminStatus" class="message"></div>
+                        <form id="addUserForm" class="auth-form user-form-row">
+                            <div class="form-group no-label">
+                                <input id="username" name="username" type="text" placeholder="Username" required>
+                            </div>
+                            <div class="form-group no-label">
+                                <input id="nickname" name="nickname" type="text" placeholder="Nickname" required>
+                            </div>
+                            <div class="form-group no-label">
+                                <input id="password" name="password" type="password" placeholder="Password" required>
+                            </div>
+                            <div class="form-group no-label">
+                                <select id="role" name="role" required>
+                                    <option value="player" selected>Player</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                            <div class="form-group add-user-button no-label">
+                                <button id="addUserSubmit" type="submit" class="main-btn success compact">Add
+                                    User</button>
+                            </div>
+                        </form>
+
+                        <div class="content-section">
+                            <h4>Existing Users</h4>
+                            <div id="userList"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel active" data-panel="hands" role="tabpanel">
+                        <h3>Daily Tournament Hands</h3>
+                        <p class="muted">Assign the hand of the day (Sunday–Thursday). Vulnerability auto-rotates by
+                            weekday.</p>
+                        <div id="handStatus" class="message"></div>
+                        <form id="dailyHandForm" class="auth-form daily-hand-form">
+                            <div class="hand-seats-column">
+                                <div class="hand-seat-row">
+                                    <label class="hand-seat-label" for="handSouth">South</label>
+                                    <textarea id="handSouth" name="handSouth" rows="2"
+                                        placeholder="AKQJ 543 2 A987"></textarea>
+                                    <div class="hand-stats" id="handSouthStats"></div>
+                                </div>
+                                <div class="hand-seat-row">
+                                    <label class="hand-seat-label" for="handNorth">North</label>
+                                    <textarea id="handNorth" name="handNorth" rows="2"></textarea>
+                                    <div class="hand-stats" id="handNorthStats"></div>
+                                </div>
+                                <div class="hand-seat-row">
+                                    <label class="hand-seat-label" for="handWest">West</label>
+                                    <textarea id="handWest" name="handWest" rows="2"></textarea>
+                                    <div class="hand-stats" id="handWestStats"></div>
+                                </div>
+                                <div class="hand-seat-row">
+                                    <label class="hand-seat-label" for="handEast">East</label>
+                                    <textarea id="handEast" name="handEast" rows="2"></textarea>
+                                    <div class="hand-stats" id="handEastStats"></div>
+                                </div>
+                                <div class="daily-hand-actions hand-actions-row">
+                                    <button type="button" id="generateHandBtn"
+                                        class="main-btn secondary compact">Generate
+                                        random hand</button>
+                                    <button type="button" id="applyHandBtn" class="main-btn compact">Apply</button>
+                                </div>
+                            </div>
+                            <div class="hand-meta-column">
+                                <div class="form-group">
+                                    <label for="handDate">Date</label>
+                                    <input type="date" id="handDate" name="handDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="handDealer">Dealer</label>
+                                    <select id="handDealer" name="handDealer" required>
+                                        <option value="N">North</option>
+                                        <option value="E">East</option>
+                                        <option value="S" selected>South</option>
+                                        <option value="W">West</option>
+                                    </select>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="main-btn success compact">Save hand for date</button>
+                                </div>
+                                <div id="handValidation" class="message warning"></div>
+                            </div>
+                        </form>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header">Preview</div>
+                            <div id="handPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="schedule" role="tabpanel">
+                        <h3>This Week's Schedule</h3>
+                        <div id="weekTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="weekHandHeading">Hand for selected date</div>
+                            <div id="weekHandPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="nextweek" role="tabpanel">
+                        <h3>Next Week's Schedule</h3>
+                        <div id="nextWeekTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="nextWeekHandHeading">Hand for selected date</div>
+                            <div id="nextWeekHandPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="weekafter" role="tabpanel">
+                        <h3>The Week After</h3>
+                        <div id="weekAfterTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="weekAfterHandHeading">Hand for selected date</div>
+                            <div id="weekAfterHandPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="future" role="tabpanel">
+                        <h3>Future Schedule</h3>
+                        <div class="week-controls">
+                            <div class="form-group inline">
+                                <label for="futureWeekSelect">Week starting</label>
+                                <input type="date" id="futureWeekSelect">
+                            </div>
+                        </div>
+                        <div id="futureWeekTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="futureHandHeading">Hand for selected date</div>
+                            <div id="futureHandPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="results" role="tabpanel">
+                        <h3>Results Grid</h3>
+                        <div class="week-controls">
+                            <div class="form-group inline">
+                                <label for="resultsWeekSelect">Week starting</label>
+                                <input type="date" id="resultsWeekSelect">
+                            </div>
+                        </div>
+                        <div class="muted">Scores for all players across the selected week (Sun–Thu).</div>
+                        <div id="resultsStatus" class="message"></div>
+                        <div id="resultsGrid"></div>
+                    </section>
+
+                    <section class="admin-panel" data-panel="history" role="tabpanel">
+                        <h3>History</h3>
+                        <p class="muted">View past weeks (starting Jan 4, 2026) and load hands by date.</p>
+                        <div class="week-controls">
+                            <div class="form-group inline">
+                                <label for="historyWeekSelect">Week starting</label>
+                                <input type="date" id="historyWeekSelect">
+                            </div>
+                            <button class="main-btn compact" id="loadHistoryWeekBtn" type="button">Load week</button>
+                        </div>
+                        <div id="historyWeekTable"></div>
+                        <div class="hand-preview-card">
+                            <div class="hand-preview-header" id="historyHandHeading">Hand for selected date</div>
+                            <div id="historyHandPreview" class="hand-preview"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>

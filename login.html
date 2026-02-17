@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | PT Bridge Engine</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="css/bidding.css">
+</head>
+
+<body>
+    <div class="app-container auth-wrapper">
+        <div class="auth-card">
+            <div class="app-header" role="banner" aria-label="Weekly PT Bridge Competition">
+                <div class="header-row auth-header">
+                    <div class="header-text">
+                        <div class="app-title">
+                            <span class="suit-icon spade">♠</span>
+                            <span class="suit-icon heart">♥</span>
+                            A Hand a Day
+                            <span class="suit-icon club">♣</span>
+                            <span class="suit-icon diamond">♦</span>
+                        </div>
+                        <div class="app-subtitle">
+                            <emphasis>Play:</emphasis> Sunday - Thursday. <emphasis>
+                                Results:</emphasis> Friday
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-body">
+                <div id="loginMessage" class="message"></div>
+                <form id="loginForm" class="auth-form">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" type="text" placeholder="Enter username"
+                        autocomplete="username" required>
+
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" placeholder="Enter password"
+                        autocomplete="current-password" required>
+
+                    <button type="submit" class="main-btn success full-width">Log In</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/login.js"></script>
+</body>
+
+</html>
